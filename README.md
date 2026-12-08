@@ -91,7 +91,7 @@ existing OnionHEN installation, and adds a large set of features of its own.
 - **System look customization** — global colour theme, system background, focus outlines, interface panels, toggle-switch styles and a custom system font
 - **Themes** (off by default) — ZhiThemes by Zhi - modified for AniketosHEN: themes for Home, the game hub, Game Library, Settings, Trophies and Media in [ZhiThemes](https://github.com/itsRealZhi/ZhiThemes)' `.ztheme` format, ported into AniketosHEN, with folders, your own tile pictures and a live Home preview editor in Connect from PC & Phone; see [Themes](#themes)
 - **Home screen customization** — video or picture background with effects and PlayStation particles, clock and date, circular or rounded game tiles, custom (also animated GIF/WebP) game icons, custom (also animated GIF/WebP) account avatar, avatar status dot
-- **Payload Manager** - installed payloads, a curated online catalog with icons, categories, search, installs and updates over HTTPS, included payloads (kstuff, ShadowMountPlus) and an Autostart list you rearrange in place; see [docs/payload-center.md](docs/payload-center.md)
+- **Payload Manager** - installed payloads, a curated online catalog with icons, categories, search, installs and updates over HTTPS, included payloads (kstuff, ShadowMountPlus, ps5debug-NG, PS5 Web File Manager) and an Autostart list you rearrange in place; see [docs/payload-center.md](docs/payload-center.md)
 - **HEN Update Manager & Launcher** - checks the AniketosHEN releases on git.etawen.dev for a newer build at boot (on by default, once per version), downloads it with a mandatory SHA-256 and signature check, and the downloaded build starts the next time you load AniketosHEN, whatever loader you use; see [docs/update.md](docs/update.md)
 - **Y2JB Launcher install** - on the same page, **Install Aniketos Hen & Y2JB Launcher** downloads Y2JB's setup payload to `/data/AniketosHEN/launcher/`, checks its size and SHA-256 and runs it once, which installs the launcher that starts AniketosHEN from YouTube; it needs YouTube installed and a firmware from 4.03 to 13.60, and the web page's Console tab shows the same card and an orange **Launcher available** prompt
 - **Connect from PC & Phone** — a web server on the console with its address and a QR code to scan; see [Connect from PC & Phone](#connect-from-pc--phone)
@@ -954,6 +954,8 @@ the settings found in `/data/OnionHEN/config.ini` (see
 | `reports.send` | `true` | `true`, `false` |
 | `kstuff.autoload` | `false` | `true`, `false` |
 | `shadowmount.autoload` | `false` | `true`, `false` |
+| `ps5debug.autoload` | `false` | `true`, `false` (included ps5debug-NG, port 744) |
+| `web_file_manager.autoload` | `false` | `true`, `false` (included PS5 Web File Manager, port 8888) |
 | `update.auto_check` | `true` | `true`, `false` |
 | `home_screen.show_title_ids` | `false` | `true`, `false` |
 | `game_menu.show_aniketoshen_options` | `true` | `true`, `false` (OnionHEN's `show_onionhen_options` is still read) |
@@ -962,6 +964,7 @@ the settings found in `/data/OnionHEN/config.ini` (see
 | `cheats.visual_menu` | `false` | `true`, `false` |
 | `cheats.visual_menu_render` | `pui2` | `pui2`, `pui3` |
 | `app_jailbreak.enabled` | `true` | `true`, `false` |
+| `app_jailbreak.allow_all` | `false` | `true`, `false` (every app may ask, not only allowlisted ones) |
 | `app_jailbreak.exact_title_ids` | `ITEM00001,NPXS39041,PKGI13337,PKGI12345,TOOL00001` | up to 20 Title IDs, or `none` |
 | `app_jailbreak.title_id_prefixes` | `LAPY` | comma-separated prefixes |
 | `app_jailbreak.debug_notifications` | `false` | `true`, `false` |
@@ -1188,7 +1191,9 @@ Everything that OnionHEN does not have is credited to its original authors:
 - [PS5 Payload SDK](https://github.com/ps5-payload-dev/sdk) — Prospero toolchain and headers
 - [elfldr](https://github.com/ps5-payload-dev/elfldr) — John Törnblom; the private loader on port 9020 is built on its code; the external 9021 loader is not shipped
 - [kstuff-lite](https://github.com/EchoStretch/kstuff-lite) — EchoStretch, sleirsgoevy, and contributors; optional `kstuff.elf`
-- [ShadowMountPlus](https://github.com/drakmor/ShadowMountPlus) — drakmor and contributors; unmodified 1.7beta11 `shadowmountplus.elf`, GPL-3.0, loaded after `kstuff`
+- [ShadowMountPlus](https://github.com/drakmor/ShadowMountPlus) — drakmor and contributors; unmodified 1.7beta12 `shadowmountplus.elf`, GPL-3.0, loaded after `kstuff`
+- [ps5debug-NG](https://github.com/Pharaoh2k/ps5debug-NG) — Pharaoh2k; unmodified 1.3.3 release ELF, GPL-3.0, optional, started after the Toolbox
+- [PS5 Web File Manager](https://github.com/owendswang/ps5-web-file-manager) — owendswang; unmodified v1.15b release ELF, GPL-3.0, optional, started after ps5debug-NG
 - [nanoDNS](https://github.com/drakmor/nanoDNS) — drakmor; x5Guard™'s Built-in DNS is a port of its code into the util daemon, GPL-3.0
 - [PoorDS4](https://github.com/ItsBlurf/PoorDS4) — ItsBlurf, building on [Ghostcontrol](https://github.com/StonedModder/Ghostcontrol-PS5-USB-Controller-Patcher) by StonedModder; DualShock 4 in PS5 games is a port of its controller bridge into the HEN (ShellUI, the daemon and an agent in the game), GPL-3.0-or-later
 - [Kabuki](https://github.com/stupiditytries/kabuki-ps5) — stupiditytries; the Kabuki-style ShellUI menus (card, veil and focus skins, the console's glass focus and sounds, one layout for the console and a PC preview) are a port of its code, GPL-3.0-or-later

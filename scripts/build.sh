@@ -89,7 +89,7 @@ Environment:
 Third-party (pinned source under third_party/ + release fallbacks):
   See third_party/README.md and scripts/sync_dependencies.sh
 
-  kstuff.elf              <- EchoStretch/kstuff-lite
+  kstuff.elf              <- EchoStretch/kstuff-ng
   External elfldr @ 9021 is required for initial bootstrap but is not vendored.
   AniketosHEN embeds its private runtime loader as onion_elfldr.elf @ 9020.
 

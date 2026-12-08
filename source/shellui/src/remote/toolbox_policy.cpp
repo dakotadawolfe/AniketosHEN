@@ -84,7 +84,9 @@ RowClass classify(std::string_view id) {
                       "id_bt_audio_forget_"}))
     return RowClass::Confirm;
   if (in(id, {"id_plugin_kstuff_autoload", "id_plugin_shadowmount_autoload",
-              "id_pldc_master", "id_app_jailbreak_enabled", "id_debug_jb",
+              "id_plugin_ps5debug_autoload", "id_plugin_wfm_autoload",
+              "id_pldc_master", "id_app_jailbreak_enabled",
+              "id_app_jailbreak_allow_all", "id_debug_jb",
               "id_disp_titleids"}) ||
       any_prefix(id, {"id_payload_run_", "id_external_sprx_",
                       "id_external_plugin_autostart_", kPluginUiPrefix}))

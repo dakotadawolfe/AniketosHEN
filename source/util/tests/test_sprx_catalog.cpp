@@ -333,6 +333,12 @@ int test_plugin_folder_config() {
   TEST_ASSERT_TRUE(!again.load_on_startup && again.disabled == config.disabled);
   TEST_ASSERT_TRUE(pl::parse_config("").load_on_startup); /* default on */
   TEST_ASSERT_TRUE(pl::parse_config("load_on_startup=1").load_on_startup);
+  TEST_ASSERT_TRUE(!config.allow_jailbreak); /* default off */
+  TEST_ASSERT_TRUE(pl::parse_config("allow_jailbreak=true").allow_jailbreak);
+  pl::Config allowed;
+  allowed.allow_jailbreak = true;
+  TEST_ASSERT_TRUE(
+      pl::parse_config(pl::serialize_config(allowed)).allow_jailbreak);
 
   pl::Kind kind;
   TEST_ASSERT_TRUE(pl::plugin_kind("Menu.SPRX", &kind) && kind == pl::Kind::Sprx);

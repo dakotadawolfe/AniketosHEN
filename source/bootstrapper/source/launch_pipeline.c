@@ -14,11 +14,14 @@
 #include <onion/proc_query.h>
 #include <onion/ready.h>
 
+#include <arpa/inet.h>
 #include <errno.h>
+#include <netinet/in.h>
 #include <signal.h>
 #include <stdint.h>
 #include <stdlib.h>
 #include <string.h>
+#include <sys/socket.h>
 #include <unistd.h>
 
 extern uint8_t daemon_start[];
@@ -31,6 +34,10 @@ extern uint8_t kstuff_start[];
 extern const unsigned int kstuff_size;
 extern uint8_t shadowmount_start[];
 extern const unsigned int shadowmount_size;
+extern uint8_t ps5debug_start[];
+extern const unsigned int ps5debug_size;
+extern uint8_t wfm_start[];
+extern const unsigned int wfm_size;
 
 int sceKernelGetProcessName(int pid, char *name);
 int sceKernelMprotect(void *addr, size_t len, int prot);
@@ -179,7 +186,7 @@ static bool launch_util(LaunchContext *context) {
 }
 
 /* Set when ShadowMountPlus was wanted but kstuff was not up yet: a kstuff
-   from the user's autostart (kstuff-lite) may bring it up later. */
+   from the user's autostart (kstuff-ng) may bring it up later. */
 static bool s_shadowmount_deferred = false;
 
 static void launch_shadowmount(LaunchContext *context,
@@ -342,6 +349,63 @@ int bootstrap_launch_services(uint32_t firmware_version,
     return 0;
   }
   return launch_daemon(&context) ? 0 : -2;
+}
+
+/* Something accepts connections on 127.0.0.1:@port. */
+static bool local_port_open(uint16_t port) {
+  const int fd = socket(AF_INET, SOCK_STREAM, 0);
+  if (fd < 0)
+    return false;
+  struct sockaddr_in addr;
+  memset(&addr, 0, sizeof(addr));
+  addr.sin_family = AF_INET;
+  addr.sin_port = htons(port);
+  addr.sin_addr.s_addr = htonl(INADDR_LOOPBACK);
+  const bool open =
+      connect(fd, (const struct sockaddr *)&addr, sizeof(addr)) == 0;
+  close(fd);
+  return open;
+}
+
+/* An included payload known by the port it serves: skipped while something
+   answers there (a HEN reload, the user's autostart), else sent and given
+   up to 10 s to open it. */
+static void launch_port_payload(LaunchContext *context, const uint8_t *elf,
+                                size_t size, const char *label,
+                                const char *file, uint16_t port) {
+  if (local_port_open(port)) {
+    LOG_INFO("%s already answers on port %u -- skip launch", label,
+             (unsigned)port);
+    return;
+  }
+  bootstrap_step("%s", label);
+  LOG_DEBUG("Loading %s via %u ...", label, context->loader_port);
+  if (!elfldr_remote_send_bytes_to(context->loader_port, elf, size) &&
+      (context->loader_port == ELFLDR_REMOTE_PORT ||
+       !elfldr_remote_send_bytes_to(ELFLDR_REMOTE_PORT, elf, size))) {
+    LOG_ERROR("%s launch failed", label);
+    bootstrap_notify("notify.payload.load_failed", file, label);
+    return;
+  }
+  for (int i = 0; i < 20 && !local_port_open(port); ++i)
+    usleep(500 * 1000);
+  LOG_INFO("%s launched (%zu bytes), port %u %s", label, size,
+           (unsigned)port, local_port_open(port) ? "open" : "not open yet");
+}
+
+void bootstrap_launch_included_services(bool ps5debug, bool wfm) {
+  if (!ps5debug && !wfm)
+    return;
+  LaunchContext context = {
+      .loader_port = elfldr_remote_onion_available() ? ONION_ELFLDR_PORT
+                                                     : ELFLDR_REMOTE_PORT,
+  };
+  if (ps5debug)
+    launch_port_payload(&context, ps5debug_start, (size_t)ps5debug_size,
+                        "ps5debug", "ps5debug.elf", 744);
+  if (wfm)
+    launch_port_payload(&context, wfm_start, (size_t)wfm_size,
+                        "web-file-mgr", "web-file-mgr.elf", 8888);
 }
 
 void bootstrap_launch_shadowmount_late(uint32_t firmware_version) {

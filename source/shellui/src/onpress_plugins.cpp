@@ -67,6 +67,8 @@ static const OnPressExactEntry kPluginsExact[] = {
     {"id_plugin_kstuff_autoload", onpress_kstuff_autoload},
     {"id_plugin_delete_kstuff", onpress_delete_kstuff},
     {"id_plugin_shadowmount_autoload", onpress_shadowmount_autoload},
+    {"id_plugin_ps5debug_autoload", onpress_ps5debug_autoload},
+    {"id_plugin_wfm_autoload", onpress_wfm_autoload},
 };
 
 static const OnPressPrefixEntry kPluginsPrefix[] = {

@@ -645,6 +645,9 @@ bool apply_parser(IniParser *parser, Settings *out) {
   out->app_jailbreak_enabled =
       parse_bool(ini_get(parser, "app_jailbreak.enabled"),
                  out->app_jailbreak_enabled);
+  out->app_jailbreak_allow_all =
+      parse_bool(ini_get(parser, "app_jailbreak.allow_all"),
+                 out->app_jailbreak_allow_all);
   out->debug_app_jb_msg =
       parse_bool(ini_get(parser, "app_jailbreak.debug_notifications"),
                  out->debug_app_jb_msg);
@@ -824,6 +827,10 @@ std::string settings_serialize(const Settings &in) {
   b += "# " ONION_DIST_NAME " does not register either listener.\n";
   b += "# Available values: true, false\n";
   b += "enabled=" + bool_text(in.app_jailbreak_enabled) + "\n";
+  b += "# allow_all lets every app ask for a jailbreak, not only the Title IDs below\n";
+  b += "# and the games whose Plugins menu has Allow jailbreak on.\n";
+  b += "# Available values: true, false\n";
+  b += "allow_all=" + bool_text(in.app_jailbreak_allow_all) + "\n";
   b += "# debug_notifications shows a notification when " ONION_DIST_NAME " jailbreaks an app.\n";
   b += "# Available values: true, false\n";
   b += "debug_notifications=" + bool_text(in.debug_app_jb_msg) + "\n";

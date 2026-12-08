@@ -274,7 +274,7 @@ Err place(tree::Walk &w, Reader &r, mz_uint index, const std::string &top,
         return Err::BadPath;
       }
       out.limit = s.m_uncomp_size;
-      out.fd = open(next.c_str(), O_WRONLY | O_CREAT | O_EXCL | O_NOFOLLOW, 0644);
+      out.fd = open(next.c_str(), O_WRONLY | O_CREAT | O_EXCL | O_NOFOLLOW, rules::kNewFileMode);
       if (out.fd < 0)
         return from_errno(errno);
       if (w.current)

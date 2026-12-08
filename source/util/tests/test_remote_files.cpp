@@ -26,6 +26,13 @@ namespace rules = web::files_rules;
 namespace tree = web::files_tree;
 using rules::Err;
 
+/* New files come out executable like the folders (0777 less the umask), so
+   an uploaded or unzipped eboot.bin / .elf can be launched. */
+bool executable(const std::string &path) {
+  struct stat st {};
+  return stat(path.c_str(), &st) == 0 && (st.st_mode & 0755) == 0755;
+}
+
 void put(const std::string &path, const std::string &text) {
   FILE *f = std::fopen(path.c_str(), "wb");
   if (f) {
@@ -300,6 +307,7 @@ int test_parts() {
   std::string made;
   TEST_ASSERT_TRUE(rules::commit_file(part, s.root, "f.txt", false, &made, &dir) == Err::None);
   TEST_ASSERT_TRUE(made == s.root + "/f.txt" && get(made) == "new");
+  TEST_ASSERT_TRUE(executable(made));
   TEST_ASSERT_TRUE(get(s.root + "/f.txt.ak-part") == "user data");
   TEST_ASSERT_TRUE(!exists(s.root + "/f.txt.1.ak-part"));
   return 0;
@@ -554,7 +562,7 @@ int test_copy_tree() {
   TEST_ASSERT_TRUE(tree::copy_tree(w, src, s.root, dst, "t", false, &made) == Err::None);
   TEST_ASSERT_TRUE(made == s.root + "/t" && copied == 7 && w.skipped == 1);
   TEST_ASSERT_TRUE(get(s.root + "/t/d/a.bin") == "12345" && get(s.root + "/t/b.txt") == "xy");
-  TEST_ASSERT_TRUE(!exists(s.root + "/t/etc"));
+  TEST_ASSERT_TRUE(!exists(s.root + "/t/etc") && executable(s.root + "/t/d/a.bin"));
   struct stat copy_st {}; /* the copy keeps the source's date */
   TEST_ASSERT_TRUE(stat((s.root + "/t/b.txt").c_str(), &copy_st) == 0 &&
                    copy_st.st_mtime == 1000000000);
@@ -666,6 +674,7 @@ int test_zip_round_trip() {
   TEST_ASSERT_TRUE(fzip::unzip_tree(u, s.root + "/t.zip", s.root, dir_st, "t", true, &made, &why) == Err::None);
   TEST_ASSERT_TRUE(made == s.root + "/t (2)");
   TEST_ASSERT_TRUE(get(made + "/t/d/a.bin") == std::string(200000, 'x') && get(made + "/t/b.txt") == "xy");
+  TEST_ASSERT_TRUE(executable(made + "/t/d/a.bin") && executable(made + "/c.png"));
   TEST_ASSERT_TRUE(get(made + "/c.png") == "png!" && exists(made + "/t/empty") && !exists(made + "/t/etc"));
   /* cancelled: nothing stays */
   const std::atomic<bool> stop{true};

@@ -190,6 +190,8 @@ int main(void) {
     wait_toolbox_ready();
     bootstrap_payload_autostart(config.payload_autostart_enabled);
     bootstrap_launch_shadowmount_late(config.firmware_version);
+    bootstrap_launch_included_services(config.ps5debug_autoload,
+                                       config.wfm_autoload);
   } else
     LOG_WARN("%s start: payload autostart skipped",
              onion_boot_level_name(level));

@@ -275,7 +275,7 @@ Err open_part(const std::string &dir, const std::string &name, std::string *part
       return Err::ReadOnly;
     }
     *part = join(dir, rules::part_name(name, n));
-    *fd = open(part->c_str(), O_WRONLY | O_CREAT | O_EXCL | O_NOFOLLOW, 0644);
+    *fd = open(part->c_str(), O_WRONLY | O_CREAT | O_EXCL | O_NOFOLLOW, rules::kNewFileMode);
     if (*fd < 0) {
       if ((e = errno) == EEXIST)
         continue;

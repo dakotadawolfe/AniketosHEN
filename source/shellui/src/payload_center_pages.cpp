@@ -526,7 +526,15 @@ bool included_model(ps5ui::Node &model) {
       .toggle("id_plugin_shadowmount_autoload",
               toolbox_i18n::tr("shadowmount.autoload"),
               g_settings.shadowmount_autoload,
-              toolbox_i18n::tr("shadowmount.autoload.sub"));
+              toolbox_i18n::tr("shadowmount.autoload.sub"))
+      /* Not in the i18n catalog: shown in English in every language. */
+      .toggle("id_plugin_ps5debug_autoload", "Load ps5debug-NG on boot",
+              g_settings.ps5debug_autoload,
+              "Debugger on port 744, started after the Toolbox")
+      .toggle("id_plugin_wfm_autoload", "Load Web File Manager on boot",
+              g_settings.wfm_autoload,
+              "File manager in the browser on port 8888, started after "
+              "ps5debug-NG");
   model = page.root();
   return true;
 }

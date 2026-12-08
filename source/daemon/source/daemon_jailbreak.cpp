@@ -15,12 +15,12 @@
  *      is later (after ResArbitrator). A usable EXEC identity publishes
  *      immediately; otherwise the running Big App query (same path FPS uses)
  *      reconciles Cdlg EXEC / SysCore FORK, with short oneshot retries and a
- *      2s fallback. Vnode events then follow sandbox -> slot -> download0 ->
- *      request file.
- *
- * There is no periodic sandbox scan. The only scan of the 51 possible slots
- * happens when an allowed app is collected, or when the sandbox root reports
- * that one of its direct children changed.
+ *      2s fallback.
+ *   4. While an allowed app runs, its request files are looked for every
+ *      kRequestPollMs (EVFILT_TIMER). Nothing inside an app's sandbox is
+ *      held open: when the app closes, ShellCore unmounts download0 and,
+ *      if that fails with EBUSY, aborts, which takes the console down.
+ *      Open directory watches there did exactly that.
  */
 
 #include "daemon_ops.hpp"
@@ -30,7 +30,9 @@
 #include <onion/app_jailbreak_policy.hpp>
 #include <onion/app_lifecycle.hpp>
 #include <onion/big_app_collect_policy.hpp>
+#include <onion/distribution.h>
 #include <onion/platform.h>
+#include <onion/plugin_folder.hpp>
 #include <onion/proc_query.h>
 #include <onion/settings.hpp>
 #include "onion_cjson.hpp"
@@ -130,7 +132,6 @@ constexpr uint64_t kJbAuthId = 0x4801000000000013ull;
 constexpr size_t kMaxRequestBytes = 4096;
 constexpr int kProcResolveAttempts = 3;
 constexpr useconds_t kProcResolveUsleep = 30 * 1000;
-constexpr const char *kMountRoot = "/mnt";
 constexpr const char *kSandboxRoot = "/mnt/sandbox";
 constexpr const char *kJailbreakReqNames[] = {
     "etahen_jailbreak",
@@ -140,6 +141,9 @@ constexpr const char *kShellUiTitleId = "NPXS40087";
 constexpr const char *kShellUiProcessName = "SceShellUI";
 constexpr uintptr_t kReconcileBurstTimerIdent = 1;
 constexpr uintptr_t kReconcileFallbackTimerIdent = 2;
+/* AppJailbreakRuntime's own kqueue */
+constexpr uintptr_t kRequestPollTimerIdent = 1;
+constexpr intptr_t kRequestPollMs = 250;
 
 struct ExecIdentity {
   char process_name[64] {};
@@ -171,9 +175,25 @@ bool identity_is_shellui(const ExecIdentity &id) {
   return id.app_info_rc == 0 && id.tid == kShellUiTitleId;
 }
 
-bool is_whitelisted_app(const std::string &tid,
-                        const onion::AppJailbreakAllowlist &allowlist) {
-  return onion::app_jailbreak::is_whitelisted(tid, allowlist);
+/* Why this title may ask for a jailbreak, or nullptr when it may not:
+   "all" (app_jailbreak.allow_all), "title" (Allow jailbreak in the
+   game's Plugins menu, pluginloader/<TID>/config.ini), or the
+   config.ini allowlists ("exact", "prefix"). */
+const char *jailbreak_allowed_by(const std::string &tid,
+                                 const onion::Settings &settings) {
+  if (tid.empty())
+    return nullptr;
+  if (settings.app_jailbreak_allow_all)
+    return "all";
+  if (onion::pluginloader::load_config(ONION_DIST_DATA_ROOT "/pluginloader",
+                                       tid)
+          .allow_jailbreak)
+    return "title";
+  if (onion::app_jailbreak::is_whitelisted(tid,
+                                          settings.app_jailbreak_allowlist))
+    return onion::app_jailbreak::whitelist_reason(
+        tid, settings.app_jailbreak_allowlist);
+  return nullptr;
 }
 
 int jb_read_uid(pid_t pid) {
@@ -276,45 +296,6 @@ bool path_is_directory(const std::string &path) {
   struct stat st {};
   return stat(path.c_str(), &st) == 0 && S_ISDIR(st.st_mode);
 }
-
-bool path_is_within(const std::string &path, const std::string &root) {
-  return path == root ||
-         (path.size() > root.size() &&
-          path.compare(0, root.size(), root) == 0 &&
-          path[root.size()] == '/');
-}
-
-enum class WatchKind {
-  MountRoot,
-  SandboxRoot,
-  SlotDirectory,
-  DownloadDirectory,
-  RequestFile,
-};
-
-const char *watch_kind_name(WatchKind kind) {
-  switch (kind) {
-  case WatchKind::MountRoot:
-    return "mount-root";
-  case WatchKind::SandboxRoot:
-    return "sandbox-root";
-  case WatchKind::SlotDirectory:
-    return "slot";
-  case WatchKind::DownloadDirectory:
-    return "download0";
-  case WatchKind::RequestFile:
-    return "request";
-  }
-  return "unknown";
-}
-
-struct VnodeWatch {
-  int fd = -1;
-  WatchKind kind = WatchKind::MountRoot;
-  std::string path;
-  std::string tid;
-  std::string slot_path;
-};
 
 struct TrackedApp {
   uint32_t app_id = 0;
@@ -631,7 +612,6 @@ public:
       : control_read_fd_(control_read_fd) {}
 
   ~AppJailbreakRuntime() {
-    close_vnode_watches();
     if (kq_ >= 0) {
       close(kq_);
     }
@@ -686,8 +666,9 @@ public:
 
         if (event.filter == EVFILT_PROC) {
           handle_tracked_process_event(event);
-        } else if (event.filter == EVFILT_VNODE) {
-          handle_vnode_event(event);
+        } else if (event.filter == EVFILT_TIMER &&
+                   event.ident == kRequestPollTimerIdent) {
+          poll_requests();
         }
       }
     }
@@ -715,11 +696,11 @@ private:
       return false;
     }
 
-    close_vnode_watches();
     if (kq_ >= 0) {
       close(kq_);
     }
     kq_ = new_kq;
+    polling_ = false;
     pid_to_tid_.clear();
     active_apps_.clear();
     settings_ = g_settings.snapshot();
@@ -827,15 +808,13 @@ private:
       return false;
     }
     const std::string &tid = id.tid;
-    const bool whitelisted =
-        !tid.empty() &&
-        is_whitelisted_app(tid, settings_.app_jailbreak_allowlist);
+    const char *allowed_by = jailbreak_allowed_by(tid, settings_);
+    const bool whitelisted = allowed_by != nullptr;
     LOG_TRACE("[JB][diag] %s pid=%d name_rc=%d name='%s' appid=%u "
               "tid='%s' whitelist=%s",
               source, static_cast<int>(pid), id.name_rc, id.process_name,
               id.info.app_id, tid.c_str(),
-              onion::app_jailbreak::whitelist_reason(
-                  tid, settings_.app_jailbreak_allowlist));
+              whitelisted ? allowed_by : "none");
     if (!whitelisted) {
       return true;
     }
@@ -857,12 +836,11 @@ private:
 
     LOG_INFO("[JB] allowed App %s pid=%d tid=%s appid=%u whitelist=%s",
              source, static_cast<int>(pid), tid.c_str(), id.info.app_id,
-             onion::app_jailbreak::whitelist_reason(
-                 tid, settings_.app_jailbreak_allowlist));
+             allowed_by);
 
     if (first_process) {
-      ensure_sandbox_root_watch();
-      discover_slots(tid);
+      set_polling(true);
+      poll_requests();
     }
     return true;
   }
@@ -885,254 +863,61 @@ private:
     }
 
     active_apps_.erase(app_it);
-    remove_tid_watches(tid);
-    LOG_INFO("[JB] allowed App exited tid=%s; sandbox watches removed",
-             tid.c_str());
+    LOG_INFO("[JB] allowed App exited tid=%s", tid.c_str());
     if (active_apps_.empty()) {
-      close_vnode_watches();
+      set_polling(false);
     }
   }
 
-  bool add_vnode_watch(WatchKind kind, const std::string &path,
-                       const std::string &tid = {},
-                       const std::string &slot_path = {}) {
-    if (path_to_fd_.find(path) != path_to_fd_.end()) {
-      return true;
+  /* The request poll runs only while an allowed app does. */
+  void set_polling(bool on) {
+    if (on == polling_ || kq_ < 0) {
+      return;
     }
-
-    int flags = O_RDONLY | O_NONBLOCK;
-    const bool is_directory = kind != WatchKind::RequestFile;
-    if (is_directory) {
-      flags |= O_DIRECTORY;
-    }
-    const int fd = open(path.c_str(), flags);
-    if (fd < 0) {
-      LOG_ERROR("[JB][diag] open watcher failed kind=%s path=%s errno=%d (%s)",
-                watch_kind_name(kind), path.c_str(), errno, strerror(errno));
-      return false;
-    }
-
-    const uint32_t vnode_flags =
-        is_directory
-            ? NOTE_WRITE | NOTE_EXTEND | NOTE_ATTRIB | NOTE_DELETE |
-                  NOTE_RENAME | NOTE_REVOKE
-            : NOTE_WRITE | NOTE_EXTEND | NOTE_CLOSE_WRITE | NOTE_DELETE |
-                  NOTE_RENAME | NOTE_REVOKE;
     struct kevent event;
-    EV_SET(&event, static_cast<uintptr_t>(fd), EVFILT_VNODE,
-           EV_ADD | EV_ENABLE | EV_CLEAR, vnode_flags, 0, nullptr);
+    EV_SET(&event, kRequestPollTimerIdent, EVFILT_TIMER,
+           on ? EV_ADD | EV_ENABLE : EV_DELETE, 0, on ? kRequestPollMs : 0,
+           nullptr);
     if (kevent(kq_, &event, 1, nullptr, 0, nullptr) != 0) {
-      LOG_ERROR("[JB] cannot watch path=%s: %s", path.c_str(),
+      LOG_ERROR("[JB] request poll %s failed: %s", on ? "start" : "stop",
                 strerror(errno));
-      close(fd);
-      return false;
-    }
-
-    vnode_watches_.emplace(
-        fd, VnodeWatch{fd, kind, path, tid, slot_path});
-    path_to_fd_.emplace(path, fd);
-    LOG_DEBUG("[JB][diag] vnode watch added kind=%s fd=%d path=%s tid=%s",
-              watch_kind_name(kind), fd, path.c_str(),
-              tid.empty() ? "-" : tid.c_str());
-    return true;
-  }
-
-  void remove_vnode_watch(int fd) {
-    const auto it = vnode_watches_.find(fd);
-    if (it == vnode_watches_.end()) {
       return;
     }
-    path_to_fd_.erase(it->second.path);
-    close(it->second.fd);
-    vnode_watches_.erase(it);
+    polling_ = on;
   }
 
-  void remove_watch_tree(const std::string &root) {
-    std::vector<int> remove;
-    for (const auto &entry : vnode_watches_) {
-      if (path_is_within(entry.second.path, root)) {
-        remove.push_back(entry.first);
-      }
-    }
-    for (const int fd : remove) {
-      remove_vnode_watch(fd);
-    }
-  }
-
-  void remove_tid_watches(const std::string &tid) {
-    std::vector<int> remove;
-    for (const auto &entry : vnode_watches_) {
-      if (entry.second.tid == tid) {
-        remove.push_back(entry.first);
-      }
-    }
-    for (const int fd : remove) {
-      remove_vnode_watch(fd);
-    }
-  }
-
-  void close_vnode_watches() {
-    for (const auto &entry : vnode_watches_) {
-      close(entry.second.fd);
-    }
-    vnode_watches_.clear();
-    path_to_fd_.clear();
-  }
-
-  void ensure_sandbox_root_watch() {
-    if (active_apps_.empty()) {
-      return;
-    }
-    if (path_is_directory(kSandboxRoot)) {
-      const auto mount_it = path_to_fd_.find(kMountRoot);
-      if (mount_it != path_to_fd_.end()) {
-        remove_vnode_watch(mount_it->second);
-      }
-      (void)add_vnode_watch(WatchKind::SandboxRoot, kSandboxRoot);
-      return;
-    }
-
-    LOG_DEBUG("[JB][diag] sandbox root absent; watching %s", kMountRoot);
-    remove_watch_tree(kSandboxRoot);
-    if (!add_vnode_watch(WatchKind::MountRoot, kMountRoot)) {
-      LOG_ERROR("[JB] cannot watch %s while waiting for sandbox root: %s",
-                kMountRoot, strerror(errno));
-    }
-  }
-
-  void discover_all_slots() {
-    ensure_sandbox_root_watch();
-    if (path_to_fd_.find(kSandboxRoot) == path_to_fd_.end()) {
-      return;
-    }
+  /* stat() only: no descriptor stays open inside a sandbox. */
+  void poll_requests() {
     for (const auto &app : active_apps_) {
-      discover_slots(app.first);
-    }
-  }
-
-  void discover_slots(const std::string &tid) {
-    if (active_apps_.find(tid) == active_apps_.end() ||
-        !path_is_directory(kSandboxRoot)) {
-      LOG_DEBUG("[JB][diag] slot discovery deferred tid=%s sandbox_root=%d",
-                tid.c_str(), path_is_directory(kSandboxRoot) ? 1 : 0);
-      return;
-    }
-
-    int found = 0;
-    for (int slot = 0; slot <= 50; ++slot) {
-      char suffix[5];
-      snprintf(suffix, sizeof(suffix), "_%03d", slot);
-      const std::string slot_path =
-          std::string(kSandboxRoot) + "/" + tid + suffix;
-      if (!path_is_directory(slot_path)) {
-        continue;
-      }
-      ++found;
-      LOG_TRACE("[JB][diag] sandbox slot found tid=%s slot=%03d path=%s",
-                tid.c_str(), slot, slot_path.c_str());
-      (void)add_vnode_watch(WatchKind::SlotDirectory, slot_path, tid,
-                            slot_path);
-      ensure_download_watch(tid, slot_path);
-    }
-    LOG_DEBUG("[JB][diag] slot discovery complete tid=%s checked=51 found=%d",
-              tid.c_str(), found);
-  }
-
-  void ensure_download_watch(const std::string &tid,
-                             const std::string &slot_path) {
-    if (active_apps_.find(tid) == active_apps_.end()) {
-      return;
-    }
-    const std::string download_path = slot_path + "/download0";
-    if (!path_is_directory(download_path)) {
-      remove_watch_tree(download_path);
-      return;
-    }
-    (void)add_vnode_watch(WatchKind::DownloadDirectory, download_path, tid,
-                          slot_path);
-    ensure_request_watches(tid, slot_path);
-  }
-
-  void ensure_request_watches(const std::string &tid,
-                              const std::string &slot_path) {
-    const std::string download_path = slot_path + "/download0";
-    for (const char *name : kJailbreakReqNames) {
-      const std::string request_path = download_path + "/" + name;
-      if (path_to_fd_.find(request_path) != path_to_fd_.end()) {
-        continue;
-      }
-      struct stat st {};
-      if (stat(request_path.c_str(), &st) != 0 || !S_ISREG(st.st_mode)) {
-        continue;
-      }
-      if (!add_vnode_watch(WatchKind::RequestFile, request_path, tid,
-                           slot_path)) {
-        continue;
-      }
-      const int request_fd = path_to_fd_[request_path];
-      LOG_DEBUG("[JB] request file discovered: %s", request_path.c_str());
-      if (process_request(request_fd, 0)) {
-        remove_vnode_watch(request_fd);
-      }
-    }
-  }
-
-  void handle_vnode_event(const struct kevent &event) {
-    const int fd = static_cast<int>(event.ident);
-    const auto it = vnode_watches_.find(fd);
-    if (it == vnode_watches_.end()) {
-      return;
-    }
-    const VnodeWatch watch = it->second;
-    const bool invalidated =
-        (event.fflags & (NOTE_DELETE | NOTE_RENAME | NOTE_REVOKE)) != 0;
-    LOG_TRACE("[JB][diag] vnode event kind=%s fd=%d fflags=0x%x path=%s",
-              watch_kind_name(watch.kind), fd, event.fflags,
-              watch.path.c_str());
-
-    switch (watch.kind) {
-    case WatchKind::MountRoot:
-      ensure_sandbox_root_watch();
-      if (path_is_directory(kSandboxRoot)) {
-        discover_all_slots();
-      }
-      break;
-    case WatchKind::SandboxRoot:
-      if (invalidated) {
-        remove_watch_tree(kSandboxRoot);
-        ensure_sandbox_root_watch();
-      } else {
-        discover_all_slots();
-      }
-      break;
-    case WatchKind::SlotDirectory:
-      if (invalidated) {
-        remove_watch_tree(watch.path);
-        discover_slots(watch.tid);
-      } else {
-        ensure_download_watch(watch.tid, watch.slot_path);
-      }
-      break;
-    case WatchKind::DownloadDirectory:
-      if (invalidated) {
-        remove_watch_tree(watch.path);
-        ensure_download_watch(watch.tid, watch.slot_path);
-      } else {
-        ensure_request_watches(watch.tid, watch.slot_path);
-      }
-      break;
-    case WatchKind::RequestFile:
-      if (invalidated) {
-        remove_vnode_watch(fd);
-        ensure_request_watches(watch.tid, watch.slot_path);
-      } else if (event.fflags &
-                 (NOTE_WRITE | NOTE_EXTEND | NOTE_CLOSE_WRITE)) {
-        if (process_request(fd, event.fflags)) {
-          remove_vnode_watch(fd);
+      const std::string &tid = app.first;
+      for (int slot = 0; slot <= 50; ++slot) {
+        char suffix[5];
+        snprintf(suffix, sizeof(suffix), "_%03d", slot);
+        const std::string download =
+            std::string(kSandboxRoot) + "/" + tid + suffix + "/download0";
+        if (!path_is_directory(download)) {
+          continue;
+        }
+        for (const char *name : kJailbreakReqNames) {
+          check_request(download + "/" + name, tid);
         }
       }
-      break;
     }
+  }
+
+  /* Open only for as long as the request is read. */
+  void check_request(const std::string &path, const std::string &tid) {
+    struct stat st {};
+    if (stat(path.c_str(), &st) != 0 || !S_ISREG(st.st_mode)) {
+      return;
+    }
+    const int fd = open(path.c_str(), O_RDONLY | O_NONBLOCK);
+    if (fd < 0) {
+      return;
+    }
+    LOG_TRACE("[JB] request file found: %s", path.c_str());
+    (void)process_request(fd, path, tid);
+    close(fd);
   }
 
   bool read_request(int fd, std::string *body, bool *too_large) const {
@@ -1199,13 +984,9 @@ private:
     return true;
   }
 
-  bool process_request(int fd, uint32_t event_flags) {
-    const auto watch_it = vnode_watches_.find(fd);
-    if (watch_it == vnode_watches_.end()) {
-      return false;
-    }
-    const std::string path = watch_it->second.path;
-    const std::string tid = watch_it->second.tid;
+  /* false: left in place, looked at again on the next poll. */
+  bool process_request(int fd, const std::string &path,
+                       const std::string &tid) {
 
     std::string body;
     bool too_large = false;
@@ -1219,11 +1000,9 @@ private:
     }
 
     onion_cjson::Root json(body);
-    if (!json) {
-      if (event_flags & NOTE_CLOSE_WRITE) {
-        LOG_ERROR("[JB] incomplete/invalid request JSON retained for retry: %s",
-                  path.c_str());
-      }
+    if (!json) { /* still being written, or broken: try again */
+      LOG_TRACE("[JB] incomplete/invalid request JSON retained for retry: %s",
+                path.c_str());
       return false;
     }
 
@@ -1237,7 +1016,7 @@ private:
     if (!jb_listener_enabled.load(std::memory_order_acquire) ||
         !current.app_jailbreak_enabled ||
         active_apps_.find(tid) == active_apps_.end() ||
-        !is_whitelisted_app(tid, current.app_jailbreak_allowlist)) {
+        jailbreak_allowed_by(tid, current) == nullptr) {
       LOG_DEBUG("[JB] request deferred because App jailbreak is inactive: %s",
                 path.c_str());
       return false;
@@ -1309,8 +1088,7 @@ private:
   int kq_ = -1;
   int logged_jb_enabled_ = -1; /* every settings reload rebuilds: log on change */
   onion::Settings settings_ {};
-  std::map<int, VnodeWatch> vnode_watches_;
-  std::map<std::string, int> path_to_fd_;
+  bool polling_ = false;
   std::map<pid_t, std::string> pid_to_tid_;
   std::map<std::string, TrackedApp> active_apps_;
 };

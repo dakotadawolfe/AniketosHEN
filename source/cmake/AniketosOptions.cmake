@@ -2,6 +2,10 @@
 
 set(ONIONHEN_SHADOWMOUNT_ELF "${ONIONHEN_ROOT}/.cache/dependencies/shadowmountplus.elf"
 	CACHE FILEPATH "Path to the ShadowMountPlus ELF embedded by the bootstrapper")
+set(ONIONHEN_PS5DEBUG_ELF "${ONIONHEN_ROOT}/.cache/dependencies/ps5debug.elf"
+	CACHE FILEPATH "Path to the ps5debug-NG ELF embedded by the bootstrapper")
+set(ONIONHEN_WFM_ELF "${ONIONHEN_ROOT}/.cache/dependencies/web-file-mgr.elf"
+	CACHE FILEPATH "Path to the PS5 Web File Manager ELF embedded by the bootstrapper")
 
 # Bug-report address shown in crash notifications (see <onion/distribution.h>).
 # Left empty, the notification names the tracker without a link.

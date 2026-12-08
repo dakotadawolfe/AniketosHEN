@@ -303,7 +303,7 @@ Err commit_file(const std::string &part, const std::string &dir, const std::stri
        takes the name, then rename replaces only that placeholder.
        shortcut: a crash between the two steps leaves an empty file with the
        final name (never a replaced one). */
-    const int fd = open(target.c_str(), O_WRONLY | O_CREAT | O_EXCL | O_NOFOLLOW, 0644);
+    const int fd = open(target.c_str(), O_WRONLY | O_CREAT | O_EXCL | O_NOFOLLOW, kNewFileMode);
     if (fd < 0) {
       if (errno == EEXIST)
         continue;

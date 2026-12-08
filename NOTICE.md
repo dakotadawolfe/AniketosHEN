@@ -286,7 +286,13 @@ listed in [docs/aniketoshen-migration.md](docs/aniketoshen-migration.md).
 
 ## Embedded third-party binaries
 
-- **ShadowMountPlus 1.7beta11** - <https://github.com/drakmor/ShadowMountPlus>
+- **ps5debug-NG 1.3.3** - <https://github.com/Pharaoh2k/ps5debug-NG>
+  - License: GPL-3.0. The unmodified release ELF is downloaded, SHA-256
+    checked and embedded; it starts only when its autoload is on.
+- **PS5 Web File Manager v1.15b** - <https://github.com/owendswang/ps5-web-file-manager>
+  - License: GPL-3.0. The unmodified release ELF is downloaded, SHA-256
+    checked and embedded; it starts only when its autoload is on.
+- **ShadowMountPlus 1.7beta12** - <https://github.com/drakmor/ShadowMountPlus>
   - License: GPL-3.0 (its own bundled notices are in
     `third_party/licenses/shadowmountplus/`)
   - The unmodified `shadowmountplus.elf` release asset is downloaded and

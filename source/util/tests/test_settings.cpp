@@ -121,6 +121,9 @@ static int test_full_schema_roundtrip(void) {
   in.cheats_visual_menu = true;
   in.cheats_visual_render = 1;
   in.app_jailbreak_enabled = false;
+  in.app_jailbreak_allow_all = true;
+  in.ps5debug_autoload = true;
+  in.wfm_autoload = true;
   in.debug_app_jb_msg = true;
   in.pluginloader_notify = false;
   in.display_tids = true;
@@ -164,6 +167,8 @@ static int test_full_schema_roundtrip(void) {
 
   TEST_ASSERT_EQ_INT(in.startup_open_after_load, out.startup_open_after_load);
   TEST_ASSERT_TRUE(out.app_jailbreak_enabled == in.app_jailbreak_enabled);
+  TEST_ASSERT_TRUE(out.app_jailbreak_allow_all == in.app_jailbreak_allow_all);
+  TEST_ASSERT_TRUE(out.ps5debug_autoload && out.wfm_autoload);
   TEST_ASSERT_TRUE(out.debug_app_jb_msg == in.debug_app_jb_msg);
   TEST_ASSERT_TRUE(out.pluginloader_notify == in.pluginloader_notify);
   TEST_ASSERT_TRUE(out.display_tids == in.display_tids);
@@ -232,6 +237,8 @@ static int test_partial_ini_keeps_defaults(void) {
   TEST_ASSERT_TRUE(out.overlay_enabled);
   TEST_ASSERT_TRUE(out.overlay_background);
   TEST_ASSERT_TRUE(out.app_jailbreak_enabled);
+  TEST_ASSERT_TRUE(!out.app_jailbreak_allow_all); /* default off */
+  TEST_ASSERT_TRUE(!out.ps5debug_autoload && !out.wfm_autoload);
   /* No [payload_center]: written before kstuff/ShadowMountPlus became
      opt-in, so their missing keys keep the old default, on. */
   TEST_ASSERT_TRUE(out.kstuff_autoload);

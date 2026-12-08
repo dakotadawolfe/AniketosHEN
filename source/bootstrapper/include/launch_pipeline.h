@@ -33,6 +33,9 @@ int bootstrap_launch_services(uint32_t firmware_version,
 /** ShadowMountPlus skipped for want of kstuff is launched now if a kstuff
  *  from the user's autostart is running; otherwise the user is told. */
 void bootstrap_launch_shadowmount_late(uint32_t firmware_version);
+/** The included ps5debug-NG, then the PS5 Web File Manager, each when its
+ *  autoload is on and nothing answers on its port yet. */
+void bootstrap_launch_included_services(bool ps5debug, bool wfm);
 
 #ifdef __cplusplus
 }

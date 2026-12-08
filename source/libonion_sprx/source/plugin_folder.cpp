@@ -154,7 +154,9 @@ bool valid_title(std::string_view title) noexcept {
 Config parse_config(std::string_view text) {
   Config config;
   for_each_line(text, [&](std::string_view key, std::string_view value) {
-    if (key == "load_on_startup") {
+    if (key == "allow_jailbreak") {
+      config.allow_jailbreak = value == "true" || value == "1" || value == "on";
+    } else if (key == "load_on_startup") {
       config.load_on_startup = !(value == "false" || value == "0" || value == "off");
     } else if (key == "disabled") {
       while (!value.empty()) {
@@ -171,8 +173,10 @@ Config parse_config(std::string_view text) {
 }
 
 std::string serialize_config(const Config &config) {
-  std::string text = std::string("load_on_startup=") +
-                     (config.load_on_startup ? "true" : "false") + "\n";
+  std::string text = std::string("allow_jailbreak=") +
+                     (config.allow_jailbreak ? "true" : "false") + "\n";
+  text += std::string("load_on_startup=") +
+          (config.load_on_startup ? "true" : "false") + "\n";
   text += "disabled=";
   for (size_t i = 0; i < config.disabled.size(); ++i)
     text += (i ? "," : "") + config.disabled[i];

@@ -63,6 +63,10 @@ const ExactValueEntry kExactValues[] = {
      +[]() -> std::string {
        return bool_str(g_settings.shadowmount_autoload);
      }},
+    {"id_plugin_ps5debug_autoload",
+     +[]() -> std::string { return bool_str(g_settings.ps5debug_autoload); }},
+    {"id_plugin_wfm_autoload",
+     +[]() -> std::string { return bool_str(g_settings.wfm_autoload); }},
     {"id_pldc_master",
      +[]() -> std::string {
        return bool_str(g_settings.payload_autostart_enabled);
@@ -132,6 +136,10 @@ const ExactValueEntry kExactValues[] = {
     {"id_app_jailbreak_enabled",
      +[]() -> std::string {
        return bool_str(g_settings.app_jailbreak_enabled);
+     }},
+    {"id_app_jailbreak_allow_all",
+     +[]() -> std::string {
+       return bool_str(g_settings.app_jailbreak_allow_all);
      }},
     {"id_custom_game_opts",
      +[]() -> std::string { return bool_str(g_settings.onionhen_game_opts); }},

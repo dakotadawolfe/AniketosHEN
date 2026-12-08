@@ -1281,6 +1281,12 @@ void append_toolbox_debug_group(ps5ui::Group& g) {
               toolbox_i18n::tr("app_jailbreak.enabled"),
               toolbox_on("id_app_jailbreak_enabled"),
               toolbox_i18n::tr("app_jailbreak.enabled.sub"))
+      /* Not in the i18n catalog: shown in English in every language. */
+      .toggle("id_app_jailbreak_allow_all", "Allow all app jailbreaks",
+              toolbox_on("id_app_jailbreak_allow_all"),
+              "Every app may ask for a jailbreak, not only allowlisted ones. "
+              "Needs Enable App jailbreak. For debugging: stays on until "
+              "you turn it off.")
       .toggle("id_debug_jb", toolbox_i18n::tr("debug.jb"),
               toolbox_on("id_debug_jb"), toolbox_i18n::tr("debug.jb.sub"))
       .toggle("id_debug_plugins", toolbox_i18n::tr("debug.plugins"),

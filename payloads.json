@@ -97,13 +97,13 @@
       "id": "ShadowMountPlus",
       "name": "ShadowMountPlus",
       "filename": "shadowmountplus.elf",
-      "url": "https://github.com/drakmor/ShadowMountPlus/releases/download/1.7beta11/shadowmountplus.elf",
+      "url": "https://github.com/drakmor/ShadowMountPlus/releases/download/1.7beta12/shadowmountplus.elf",
       "source": "https://github.com/drakmor/ShadowMountPlus/releases",
       "description": "Mounts external storage and image files.",
-      "last_update": "2026-10-29",
-      "version": "1.7beta11",
+      "last_update": "2026-11-08",
+      "version": "1.7beta12",
       "category": "Storage & Files",
-      "checksum": "08c843018750bef013fe3a4de5f80c5c9738c6c2dafa2406e6b6e68d7585f3da",
+      "checksum": "8755172ec9bef1bff5453ea75606e0caf7c41b5963f94f5a1087e7e8c6d9b1bd",
       "icon_key": "ShadowMountPlus"
     },
     {
@@ -328,17 +328,17 @@
       "icon_key": "WebKit-Autoloader-Installer"
     },
     {
-      "id": "kstuff-lite",
-      "name": "kstuff-lite",
+      "id": "kstuff-ng",
+      "name": "kstuff-ng",
       "filename": "kstuff.elf",
-      "url": "https://github.com/EchoStretch/kstuff-lite/releases/download/v1.11/kstuff.elf",
-      "source": "https://github.com/EchoStretch/kstuff-lite/releases",
-      "description": "Kernel patches for fSELF/fPKG (kstuff-lite).",
-      "last_update": "2026-09-20",
-      "version": "v1.11",
+      "url": "https://github.com/EchoStretch/kstuff-ng/releases/download/v1.04/kstuff.elf",
+      "source": "https://github.com/EchoStretch/kstuff-ng/releases",
+      "description": "Kernel patches for fSELF/fPKG (kstuff-ng).",
+      "last_update": "2026-12-04",
+      "version": "v1.04",
       "category": "Management & System",
-      "checksum": "ab9a6cb4d3b1daf139d4d646e402b1cf569071acd64599c936d7a3a6164dc779",
-      "icon_key": "kstuff-lite"
+      "checksum": "e026e08c000faba8a9efc22e37380f689f4978133ed2bfaff7f2f7d863bb0d00",
+      "icon_key": "kstuff-ng"
     },
     {
       "id": "ps-patch-system",

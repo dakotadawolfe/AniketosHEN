@@ -18,6 +18,9 @@ namespace web::files_rules {
 constexpr size_t kMaxName = 255;
 constexpr size_t kMaxPath = 1024;
 constexpr const char *kPart = ".ak-part"; /* unfinished writes */
+/* Mode for files the file manager creates (upload, copy, unzip): the same as
+   its folders, so an uploaded eboot.bin or .elf can be executed. */
+constexpr mode_t kNewFileMode = 0777;
 
 /* A check's outcome; code() / status() / message() are the API error. */
 enum class Err { None, BadPath, BadName, Forbidden, ReadOnly, NotFound, Exists, NoSpace, Io };

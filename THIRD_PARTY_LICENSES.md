@@ -53,7 +53,9 @@ Last reviewed: 2026-11-12.
 | ↳ BearSSL (in `kstuff.elf`) | crypto in the kstuff payload | MIT | Copyright (c) 2016 Thomas Pornin | <https://www.bearssl.org/> | [third_party/licenses/BearSSL-MIT.txt](third_party/licenses/BearSSL-MIT.txt) |
 | ↳ isa-l_crypto (in `kstuff.elf`) | SHA-256 in the kstuff payload | BSD-3-Clause | Copyright(c) 2011-2024 Intel Corporation | <https://github.com/intel/isa-l_crypto> | [third_party/licenses/isa-l_crypto-BSD-3-Clause.txt](third_party/licenses/isa-l_crypto-BSD-3-Clause.txt) |
 | ↳ zlib, SQLite (in `kstuff.elf`, from the SDK's packages) | loader | Zlib; public domain | see zlib above; D. Richard Hipp (SQLite) | <https://zlib.net/>, <https://sqlite.org/> | [third_party/licenses/zlib-LICENSE.txt](third_party/licenses/zlib-LICENSE.txt) |
-| ShadowMountPlus 1.7beta11 (`shadowmountplus.elf`) | embedded unmodified release binary, SHA-256 pinned in `scripts/sync_dependencies.sh` | GPL-3.0 | drakmor and contributors; based on ShadowMount by VoidWhisper | <https://github.com/drakmor/ShadowMountPlus> (tag `1.7beta11`, commit `30c5a2b`) | [LICENSE](LICENSE); its bundled notices in [third_party/licenses/shadowmountplus/](third_party/licenses/shadowmountplus/) |
+| ps5debug-NG 1.3.3 (`ps5debug.elf`) | embedded unmodified release binary, SHA-256 pinned in `scripts/sync_dependencies.sh` | GPL-3.0 | Pharaoh2k and contributors | <https://github.com/Pharaoh2k/ps5debug-NG> (tag `1.3.3`, commit `8c399cf`) | [LICENSE](LICENSE) |
+| PS5 Web File Manager v1.15b (`web-file-mgr.elf`) | embedded unmodified release binary, SHA-256 pinned in `scripts/sync_dependencies.sh` | GPL-3.0 | owendswang and contributors | <https://github.com/owendswang/ps5-web-file-manager> (tag `v1.15b`, commit `e51a85b`) | [LICENSE](LICENSE) |
+| ShadowMountPlus 1.7beta12 (`shadowmountplus.elf`) | embedded unmodified release binary, SHA-256 pinned in `scripts/sync_dependencies.sh` | GPL-3.0 | drakmor and contributors; based on ShadowMount by VoidWhisper | <https://github.com/drakmor/ShadowMountPlus> (tag `1.7beta12`, commit `30c5a2b`) | [LICENSE](LICENSE); its bundled notices in [third_party/licenses/shadowmountplus/](third_party/licenses/shadowmountplus/) |
 | ↳ statically linked into it | json-c (MIT), libmicrohttpd (LGPL-2.1-or-later), libsmb2 (LGPL-2.1-or-later), libpng (libpng license), libjpeg-turbo (BSD-3-Clause / IJG / Zlib), zlib, SQLite (public domain) | as listed | their authors | see ShadowMountPlus's `Makefile` and `licenses/` | [third_party/licenses/shadowmountplus/](third_party/licenses/shadowmountplus/) (includes the LGPL-2.1 text) |
 | nanoDNS 0.4 (ported source) | `source/util/source/x5guard_dns.cpp`, `x5guard_dns_service.cpp`, `source/util/include/x5guard_dns*.hpp`: x5Guard's built-in DNS, rewritten in C++ from `main.c` (rules file format, mask matching, answers, server loop) | GPL-3.0 | (c) Drakmor | <https://github.com/drakmor/nanoDNS> (commit `fc48a51`) | [LICENSE](LICENSE) |
 | PoorDS4 0.2.0 (ported source) | `source/include/onion/ds4_bridge.hpp`, `source/ds4_agent/source/main.cpp`, `source/daemon/source/ds4_service.cpp`, `source/shellui/src/aniketos_shell/controller/ds4_source.cpp`: DualShock 4 in PS5 games, rewritten in C++ from `payload/wireless_ds4.c`, `game_pad_bridge_main.c` and `source_device_discovery.h` (which pad calls are answered and how, controller identity, sample rules, drop-out grace) | GPL-3.0-or-later | ItsBlurf (its files carry an SPDX notice and name no copyright holder); developed from Ghostcontrol by StonedModder | <https://github.com/ItsBlurf/PoorDS4> (commit `aa568a5`), <https://github.com/StonedModder/Ghostcontrol-PS5-USB-Controller-Patcher> | [LICENSE](LICENSE) |
@@ -84,10 +86,12 @@ see [NOTICE.md](NOTICE.md#payload-center-catalog).
 
 ### Source for embedded GPL binaries
 
-`shadowmountplus.elf` and `kstuff.elf` (loader part) are GPL-3.0 object code
+`shadowmountplus.elf`, `ps5debug.elf`, `web-file-mgr.elf` and `kstuff.elf`
+(loader part) are GPL-3.0 object code
 conveyed inside the release ELF. GPLv3 section 6(d) allows pointing to the
 source on another server only while that source stays available; their
-corresponding source is ShadowMountPlus tag `1.7beta11` and kstuff-lite commit
+corresponding source is ShadowMountPlus tag `1.7beta12`, ps5debug-NG tag
+`1.3.3`, PS5 Web File Manager tag `v1.15b` and kstuff-lite commit
 `aaf921e` (this repository's submodule). Attaching those source archives to
 each release (or mirroring them) keeps that obligation met if upstream
 removes them.

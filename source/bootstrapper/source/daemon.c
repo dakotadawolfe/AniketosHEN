@@ -13,6 +13,12 @@
 #ifndef ONIONHEN_SHADOWMOUNT_ELF
 #define ONIONHEN_SHADOWMOUNT_ELF "../assets/shadowmountplus.elf"
 #endif
+#ifndef ONIONHEN_PS5DEBUG_ELF
+#define ONIONHEN_PS5DEBUG_ELF "../assets/ps5debug.elf"
+#endif
+#ifndef ONIONHEN_WFM_ELF
+#define ONIONHEN_WFM_ELF "../assets/web-file-mgr.elf"
+#endif
 #ifndef ONIONHEN_ICON_ASSET_DIR
 #define ONIONHEN_ICON_ASSET_DIR "../assets"
 #endif
@@ -94,5 +100,29 @@ __asm__(".intel_syntax noprefix\n"
     ".align  4\n"
     "shadowmount_size:\n"
     ".int    shadowmount_end - shadowmount_start\n"
+
+    ".global ps5debug_start\n"
+    ".type   ps5debug_start, @object\n"
+    ".align  16\n"
+    "ps5debug_start:\n"
+    ".incbin \"" ONIONHEN_PS5DEBUG_ELF "\"\n"
+    "ps5debug_end:\n"
+    ".global ps5debug_size\n"
+    ".type  ps5debug_size, @object\n"
+    ".align  4\n"
+    "ps5debug_size:\n"
+    ".int    ps5debug_end - ps5debug_start\n"
+
+    ".global wfm_start\n"
+    ".type   wfm_start, @object\n"
+    ".align  16\n"
+    "wfm_start:\n"
+    ".incbin \"" ONIONHEN_WFM_ELF "\"\n"
+    "wfm_end:\n"
+    ".global wfm_size\n"
+    ".type  wfm_size, @object\n"
+    ".align  4\n"
+    "wfm_size:\n"
+    ".int    wfm_end - wfm_start\n"
 
 );

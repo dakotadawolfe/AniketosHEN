@@ -237,6 +237,18 @@ static OnPressResult id_app_jailbreak_enabled(OnPressContext &ctx) {
   return OnPressResult::Handled;
 }
 
+static OnPressResult id_app_jailbreak_allow_all(OnPressContext &ctx) {
+  const bool enabled = value_as_int(ctx);
+  if (enabled == g_settings.app_jailbreak_allow_all) {
+    LOG_WARN("Allow all app jailbreaks already %s",
+             enabled ? "Enabled" : "Disabled");
+    return OnPressResult::EarlyReturn;
+  }
+  g_settings.app_jailbreak_allow_all = enabled;
+  ctx.reload_main = true;
+  return OnPressResult::Handled;
+}
+
 static OnPressResult id_custom_game_opts(OnPressContext &ctx) {
   if (atoi(ctx.value.c_str()) == g_settings.onionhen_game_opts) {
     LOG_WARN(ONION_DIST_NAME " Game Options already %s",
@@ -380,6 +392,7 @@ static const OnPressExactEntry kExact[] = {
     {"id_start_opt", id_start_opt},
     {"id_log_level", id_log_level},
     {"id_app_jailbreak_enabled", id_app_jailbreak_enabled},
+    {"id_app_jailbreak_allow_all", id_app_jailbreak_allow_all},
     {"id_debug_jb", id_debug_jb},
     {"id_debug_plugins", id_debug_plugins},
     {"id_x5guard_psn_blocker", id_x5guard_psn_blocker},

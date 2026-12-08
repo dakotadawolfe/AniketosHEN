@@ -258,6 +258,8 @@ struct Settings {
   bool cheats_visual_menu = false;
   int cheats_visual_render = 0;
   bool app_jailbreak_enabled = true;
+  // Every app may ask for a jailbreak, not only the allowlisted ones.
+  bool app_jailbreak_allow_all = false;
   bool debug_app_jb_msg = false;
   // [pluginloader] a notification naming what a game's plugin folder loaded
   bool pluginloader_notify = true;
@@ -304,6 +306,11 @@ struct Settings {
   // [shadowmount]
   // Load ShadowMountPlus before kstuff when AniketosHEN starts.
   bool shadowmount_autoload = false;
+
+  // [ps5debug], [web_file_manager]
+  // Start the included ps5debug-NG / PS5 Web File Manager after the Toolbox.
+  bool ps5debug_autoload = false;
+  bool wfm_autoload = false;
 
   // [payload_center]
   // Start payloads whose .auto_start marker exists when AniketosHEN starts.

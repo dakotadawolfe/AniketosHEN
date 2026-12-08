@@ -31,7 +31,11 @@ uint32_t s_serial = 0;
 bool s_changed = false;
 std::string s_title;
 pl::Config s_config;
-std::vector<pl::Plugin> s_plugins; /* rows 1.., row 0 is Load on startup */
+/* Row 0 is Allow jailbreak, row 1 Load on startup, then the plugins. */
+constexpr size_t kAllowJailbreakRow = 0;
+constexpr size_t kLoadOnStartupRow = 1;
+constexpr size_t kFirstPluginRow = 2;
+std::vector<pl::Plugin> s_plugins; /* rows kFirstPluginRow.. */
 std::vector<bool> s_values;        /* each switch as we last saw it */
 
 const char *tr(const char *key) { return toolbox_i18n::tr(key); }
@@ -49,6 +53,8 @@ void open(const std::string &title) {
   s_plugins = pl::list(pages::kPluginFolderUser, title, s_config);
   const pl::Status status = pl::load_status(pages::kPluginFolderUser, title);
   std::vector<SystemDialogs::MenuEntry> rows;
+  /* Not in the i18n catalog: shown in English in every language. */
+  rows.push_back(switch_row("Allow jailbreak", s_config.allow_jailbreak));
   rows.push_back(switch_row(tr("sprx.load_on_startup"), s_config.load_on_startup));
   for (const pl::Plugin &plugin : s_plugins)
     rows.push_back(switch_row(plugin.name.substr(plugin.all_games() ? 4 : 0) +
@@ -95,13 +101,15 @@ void open(const std::string &title) {
            s_plugins.size());
 }
 
-/* A switch was flipped: Load on startup (row 0) or one plugin. */
+/* A switch was flipped: Allow jailbreak, Load on startup or one plugin. */
 void apply(size_t row, bool on) {
   pl::Config next = s_config;
-  if (row == 0) {
+  if (row == kAllowJailbreakRow) {
+    next.allow_jailbreak = on;
+  } else if (row == kLoadOnStartupRow) {
     next.load_on_startup = on;
   } else {
-    const std::string &name = s_plugins[row - 1].name;
+    const std::string &name = s_plugins[row - kFirstPluginRow].name;
     std::erase(next.disabled, name);
     if (!on)
       next.disabled.push_back(name);

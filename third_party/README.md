@@ -41,7 +41,10 @@ review.
 
 ## Downloaded or taken from the SDK at build time
 
-- `shadowmountplus.elf` — ShadowMountPlus 1.7beta11 (GPL-3.0), downloaded and
+- `ps5debug.elf` — ps5debug-NG 1.3.3 (GPL-3.0) and `web-file-mgr.elf` — PS5
+  Web File Manager v1.15b (GPL-3.0), each downloaded and SHA-256 checked by
+  `scripts/sync_dependencies.sh`, embedded unmodified.
+- `shadowmountplus.elf` — ShadowMountPlus 1.7beta12 (GPL-3.0), downloaded and
   SHA-256 checked by `scripts/sync_dependencies.sh`, embedded unmodified.
 - `kstuff.elf` — kstuff-lite `v1.11`, downloaded from its GitHub release and
   SHA-256 checked by `scripts/sync_dependencies.sh`, embedded unmodified (the

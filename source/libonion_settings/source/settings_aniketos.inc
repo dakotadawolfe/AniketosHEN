@@ -12,6 +12,10 @@ void apply_aniketos_keys(IniParser *parser, Settings *out) {
   out->shadowmount_autoload =
       parse_bool(ini_get(parser, "shadowmount.autoload"),
                  out->shadowmount_autoload);
+  out->ps5debug_autoload = parse_bool(ini_get(parser, "ps5debug.autoload"),
+                                      out->ps5debug_autoload);
+  out->wfm_autoload = parse_bool(ini_get(parser, "web_file_manager.autoload"),
+                                 out->wfm_autoload);
 }
 
 /* [shell_menu]: keys are the field names. A missing or unparsable value
@@ -70,6 +74,17 @@ void append_shell_menu_section(std::string &b, const Settings &in) {
   b += "# autoload loads ShadowMountPlus before kstuff when " ONION_DIST_NAME " starts.\n";
   b += "# Available values: true, false\n";
   b += "autoload=" + bool_text(in.shadowmount_autoload) + "\n";
+  b += "\n";
+  b += "[ps5debug]\n";
+  b += "# autoload starts the included ps5debug-NG (port 744) after the Toolbox.\n";
+  b += "# Available values: true, false\n";
+  b += "autoload=" + bool_text(in.ps5debug_autoload) + "\n";
+  b += "\n";
+  b += "[web_file_manager]\n";
+  b += "# autoload starts the included PS5 Web File Manager (port 8888) after\n";
+  b += "# ps5debug-NG.\n";
+  b += "# Available values: true, false\n";
+  b += "autoload=" + bool_text(in.wfm_autoload) + "\n";
   b += "\n";
   b += "[shell_menu]\n";
   b += "# Shell Menu (L1+R3) and shell appearance. Managed from the menu itself;\n";

@@ -63,6 +63,26 @@ OnPressResult onpress_shadowmount_autoload(OnPressContext &ctx) {
   return OnPressResult::Handled;
 }
 
+OnPressResult onpress_ps5debug_autoload(OnPressContext &ctx) {
+  const bool enabled = value_as_int(ctx);
+  if (enabled == g_settings.ps5debug_autoload)
+    return OnPressResult::EarlyReturn;
+  g_settings.ps5debug_autoload = enabled;
+  notify("%s", enabled ? "ps5debug-NG will load on the next start"
+                       : "ps5debug-NG will not load on the next start");
+  return OnPressResult::Handled;
+}
+
+OnPressResult onpress_wfm_autoload(OnPressContext &ctx) {
+  const bool enabled = value_as_int(ctx);
+  if (enabled == g_settings.wfm_autoload)
+    return OnPressResult::EarlyReturn;
+  g_settings.wfm_autoload = enabled;
+  notify("%s", enabled ? "Web File Manager will load on the next start"
+                       : "Web File Manager will not load on the next start");
+  return OnPressResult::Handled;
+}
+
 OnPressResult onpress_delete_kstuff(OnPressContext &ctx) {  (void)ctx;
   unlink(ONION_DIST_USER_DATA_ROOT "/kstuff.elf");
   notify("notify.kstuff.deleted");

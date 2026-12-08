@@ -12,6 +12,8 @@
  * into the game, its .elf files are started as their own process.
  *
  *   <root>/<TITLEID>/config.ini   written by the Toolbox:
+ *     allow_jailbreak=true|false  (missing: false) the app may ask for
+ *                                 a jailbreak, as if it were allowlisted
  *     load_on_startup=true|false  (missing: true)
  *     disabled=menu.sprx,all/fps.elf
  *   <root>/<TITLEID>/status.ini   written by the daemon at each game start:
@@ -40,6 +42,7 @@ struct Plugin {
 };
 
 struct Config {
+  bool allow_jailbreak = false;
   bool load_on_startup = true;
   std::vector<std::string> disabled;
 };

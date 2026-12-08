@@ -54,6 +54,10 @@ mirror=auto
 # AniketosHEN does not register either listener.
 # Available values: true, false
 enabled=true
+# allow_all lets every app ask for a jailbreak, not only the Title IDs below
+# and the games whose Plugins menu has Allow jailbreak on.
+# Available values: true, false
+allow_all=false
 # debug_notifications shows a notification when AniketosHEN jailbreaks an app.
 # Available values: true, false
 debug_notifications=false
@@ -63,6 +67,17 @@ exact_title_ids=ITEM00001,NPXS39041,PKGI13337,PKGI12345,TOOL00001
 # title_id_prefixes is a comma-separated list of uppercase prefixes.
 # Use none to disable prefix matching; bare wildcards are not accepted.
 title_id_prefixes=LAPY
+
+[ps5debug]
+# autoload starts the included ps5debug-NG (port 744) after the Toolbox.
+# Available values: true, false
+autoload=false
+
+[web_file_manager]
+# autoload starts the included PS5 Web File Manager (port 8888) after
+# ps5debug-NG.
+# Available values: true, false
+autoload=false
 
 [cooling]
 # fan_control chooses between stock fan behavior and a manual threshold.

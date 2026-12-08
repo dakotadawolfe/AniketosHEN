@@ -12,6 +12,8 @@ typedef struct BootstrapConfig {
   uint32_t firmware_version;
   char firmware_text[32]; /* e.g. "11.40", for reports */
   bool shadowmount_autoload;
+  bool ps5debug_autoload;
+  bool wfm_autoload;
   bool kstuff_autoload;
   bool payload_autostart_enabled;
 } BootstrapConfig;
